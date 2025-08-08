@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Try Out Matematika Kelas 4 - BAB 1</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #D2B48C 0%, #FF8C00 100%);
+            min-height: 100vh;
+        }
+        .card {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.9);
+        }
+        .btn-primary {
+            background: linear-gradient(45deg, #FF8C00, #D2B48C);
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 140, 0, 0.3);
+        }
+        .question-card {
+            animation: slideIn 0.5s ease-out;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .leaderboard-item {
+            transition: all 0.3s ease;
+        }
+        .leaderboard-item:hover {
+            transform: scale(1.02);
+        }
+    </style>
+</head>
+<body class="font-sans">
+    <div id="app">
+        <!-- Home Page -->
+        <div id="homePage" class="min-h-screen flex items-center justify-center p-4">
+            <div class="card rounded-3xl shadow-2xl p-8 max-w-2xl w-full text-center">
+                <img src="https://iili.io/FjH584s.png" alt="Logo Sekolah" class="w-24 h-24 mx-auto mb-6 rounded-full shadow-lg">
+                <h1 class="text-4xl font-bold text-gray-800 mb-4">Try Out Matematika</h1>
+                <h2 class="text-2xl font-semibold text-orange-600 mb-2">Kelas 4 - BAB 1</h2>
+                <p class="text-gray-600 mb-8 text-lg">Bilangan dan Operasi Hitung</p>
+                
+                <div class="space-y-4 mb-8">
+                    <div class="bg-orange-100 p-4 rounded-xl">
+                        <p class="text-gray-700"><strong>Jumlah Soal:</strong> 15 Soal</p>
+                    </div>
+                    <div class="bg-orange-100 p-4 rounded-xl">
+                        <p class="text-gray-700"><strong>Waktu:</strong> 30 Menit</p>
+                    </div>
+                    <div class="bg-orange-100 p-4 rounded-xl">
+                        <p class="text-gray-700"><strong>Tipe:</strong> Pilihan Ganda</p>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <input type="text" id="studentName" placeholder="Masukkan Nama Lengkap" 
+                           class="w-full p-4 border-2 border-orange-200 rounded-xl focus:border-orange-400 focus:outline-none text-center text-lg">
+                    <button onclick="startQuiz()" class="btn-primary w-full py-4 px-8 rounded-xl text-white font-bold text-xl shadow-lg">
+                        🚀 MULAI TRY OUT
+                    </button>
+                    <button onclick="showLeaderboard()" class="w-full py-3 px-8 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold">
+                        🏆 Lihat Peringkat
+                    </button>
+                    <button onclick="showAdminPanel()" class="w-full py-3 px-8 rounded-xl bg-blue-200 hover:bg-blue-300 text-blue-700 font-semibold">
+                        👨‍💼 Panel Admin
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quiz Page -->
+        <div id="quizPage" class="min-h-screen p-4" style="display: none;">
+            <div class="max-w-4xl mx-auto">
+                <!-- Header -->
+                <div class="card rounded-2xl p-6 mb-6 flex justify-between items-center">
+                    <div class="flex items-center space-x-4">
+                        <img src="https://iili.io/FjH584s.png" alt="Logo" class="w-12 h-12 rounded-full">
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-800">Try Out Matematika</h2>
+                            <p class="text-gray-600" id="studentNameDisplay"></p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-2xl font-bold text-orange-600" id="timer">30:00</div>
+                        <div class="text-sm text-gray-600">Sisa Waktu</div>
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="card rounded-2xl p-4 mb-6">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-sm font-semibold text-gray-600">Progress</span>
+                        <span class="text-sm font-semibold text-gray-600" id="progressText">1 / 15</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-3">
+                        <div class="bg-gradient-to-r from-orange-400 to-orange-600 h-3 rounded-full transition-all duration-300" 
+                             id="progressBar" style="width: 6.67%"></div>
+                    </div>
+                </div>
+
+                <!-- Question Card -->
+                <div class="card rounded-2xl p-8 mb-6 question-card" id="questionCard">
+                    <div class="mb-6">
+                        <span class="bg-orange-100 text-orange-800 px-3 py-1 rounded-full text-sm font-semibold">
+                            Soal <span id="questionNumber">1</span>
+                        </span>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-6 leading-relaxed" id="questionText"></h3>
+                    <div class="space-y-3" id="optionsContainer"></div>
+                </div>
+
+                <!-- Navigation -->
+                <div class="card rounded-2xl p-6 flex justify-between">
+                    <button onclick="previousQuestion()" id="prevBtn" 
+                            class="px-6 py-3 bg-gray-200 hover:bg-gray-300 rounded-xl font-semibold text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed">
+                        ← Sebelumnya
+                    </button>
+                    <button onclick="nextQuestion()" id="nextBtn" 
+                            class="btn-primary px-6 py-3 rounded-xl font-semibold text-white">
+                        Selanjutnya →
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Page -->
+        <div id="resultsPage" class="min-h-screen flex items-center justify-center p-4" style="display: none;">
+            <div class="card rounded-3xl shadow-2xl p-8 max-w-2xl w-full text-center">
+                <div class="mb-6">
+                    <div class="w-24 h-24 mx-auto mb-4 rounded-full bg-gradient-to-r from-orange-400 to-orange-600 flex items-center justify-center">
+                        <span class="text-4xl">🎉</span>
+                    </div>
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">Selamat!</h2>
+                    <p class="text-gray-600">Kamu telah menyelesaikan Try Out</p>
+                </div>
+
+                <div class="bg-gradient-to-r from-orange-100 to-orange-200 rounded-2xl p-6 mb-6">
+                    <div class="text-6xl font-bold text-orange-600 mb-2" id="finalScore">0</div>
+                    <div class="text-xl text-gray-700 font-semibold">Nilai Akhir</div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-4 mb-6">
+                    <div class="bg-green-100 p-4 rounded-xl">
+                        <div class="text-2xl font-bold text-green-600" id="correctAnswers">0</div>
+                        <div class="text-sm text-gray-600">Benar</div>
+                    </div>
+                    <div class="bg-red-100 p-4 rounded-xl">
+                        <div class="text-2xl font-bold text-red-600" id="wrongAnswers">0</div>
+                        <div class="text-sm text-gray-600">Salah</div>
+                    </div>
+                    <div class="bg-gray-100 p-4 rounded-xl">
+                        <div class="text-2xl font-bold text-gray-600" id="totalQuestions">15</div>
+                        <div class="text-sm text-gray-600">Total</div>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <button onclick="showLeaderboard()" class="btn-primary w-full py-4 px-8 rounded-xl text-white font-bold">
+                        🏆 Lihat Peringkat
+                    </button>
+                    <button onclick="restartQuiz()" class="w-full py-3 px-8 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold">
+                        🔄 Coba Lagi
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Leaderboard Page -->
+        <div id="leaderboardPage" class="min-h-screen p-4" style="display: none;">
+            <div class="max-w-4xl mx-auto">
+                <div class="card rounded-3xl shadow-2xl p-8">
+                    <div class="text-center mb-8">
+                        <img src="https://iili.io/FjH584s.png" alt="Logo" class="w-16 h-16 mx-auto mb-4 rounded-full">
+                        <h2 class="text-3xl font-bold text-gray-800 mb-2">🏆 Papan Peringkat</h2>
+                        <p class="text-gray-600">Try Out Matematika Kelas 4 - BAB 1</p>
+                    </div>
+
+                    <div class="space-y-4 mb-8" id="leaderboardList">
+                        <!-- Leaderboard items will be inserted here -->
+                    </div>
+
+                    <div class="text-center">
+                        <button onclick="showHomePage()" class="btn-primary px-8 py-3 rounded-xl text-white font-semibold">
+                            🏠 Kembali ke Beranda
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Panel -->
+        <div id="adminPage" class="min-h-screen p-4" style="display: none;">
+            <div class="max-w-6xl mx-auto">
+                <div class="card rounded-3xl shadow-2xl p-8">
+                    <div class="text-center mb-8">
+                        <img src="https://iili.io/FjH584s.png" alt="Logo" class="w-16 h-16 mx-auto mb-4 rounded-full">
+                        <h2 class="text-3xl font-bold text-gray-800 mb-2">👨‍💼 Panel Admin</h2>
+                        <p class="text-gray-600">Rekap Hasil Try Out</p>
+                    </div>
+
+                    <div class="mb-6 flex justify-between items-center">
+                        <h3 class="text-xl font-semibold text-gray-800">Data Peserta</h3>
+                        <button onclick="exportToExcel()" class="bg-green-500 hover:bg-green-600 text-white px-6 py-2 rounded-xl font-semibold">
+                            📊 Export Excel
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full bg-white rounded-xl shadow-lg overflow-hidden">
+                            <thead class="bg-gradient-to-r from-orange-400 to-orange-600 text-white">
+                                <tr>
+                                    <th class="px-6 py-4 text-left">No</th>
+                                    <th class="px-6 py-4 text-left">Nama Siswa</th>
+                                    <th class="px-6 py-4 text-center">Nilai</th>
+                                    <th class="px-6 py-4 text-center">Benar</th>
+                                    <th class="px-6 py-4 text-center">Salah</th>
+                                    <th class="px-6 py-4 text-center">Waktu Selesai</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminTableBody">
+                                <!-- Admin data will be inserted here -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="text-center mt-8">
+                        <button onclick="showHomePage()" class="btn-primary px-8 py-3 rounded-xl text-white font-semibold">
+                            🏠 Kembali ke Beranda
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize on page load
+        window.addEventListener('load', function() {
+            console.log('App loaded successfully');
+            showHomePage();
+        });
+
+        // Questions data
+        const questionsData = [
+            {
+                question: "Jarak rumah Gendhis ke sekolah 1.847 meter. Bilangan tersebut dibaca ...",
+                options: [
+                    "Seribu delapan ratus empat puluh tujuh",
+                    "Seribu delapan ratus empat tujuh", 
+                    "Satu delapan empat tujuh",
+                    "Seribu delapan empat puluh tujuh"
+                ],
+                correct: 0
+            },
+            {
+                question: "Wahyu mengendarai sepeda motor dengan jarak 6.050 meter. Bilangan tersebut dibaca ...",
+                options: [
+                    "Enam puluh lima puluh",
+                    "Enam ribu ratus lima puluh",
+                    "Enam ribu lima puluh",
+                    "Enam puluh lima nol"
+                ],
+                correct: 2
+            },
+            {
+                question: "Kota A ke Kota B berjarak 10.045 meter. Bilangan tersebut dibaca ...",
+                options: [
+                    "Sepuluh ribu empat ratus lima",
+                    "Sepuluh ribu nol ratus empat puluh lima",
+                    "Sepuluh ribu empat puluh lima",
+                    "Sepuluh nol empat lima"
+                ],
+                correct: 2
+            },
+            {
+                question: "Setiap hari Zaydan melewati jalan sejauh \"dua ribu tiga puluh lima\" meter untuk sampai di sekolah. Penulisan bilangan pada kalimat tersebut yang tepat yaitu ...",
+                options: ["2.035", "2.350", "2.305", "2.005"],
+                correct: 0
+            },
+            {
+                question: "Gunung Semeru memiliki puncak yang tingginya \"tiga ribu enam ratus tujuh puluh enam\". Penulisan bilangan pada kalimat tersebut yang tepat yaitu ...",
+                options: ["3.067", "3.676", "3.606", "30.676"],
+                correct: 1
+            },
+            {
+                question: "Alkeila mendapatkan kembalian dari belanja sebesar 7.805 rupiah. Angka yang menempati tempat satuan adalah ...",
+                options: ["7", "8", "0", "5"],
+                correct: 3
+            },
+            {
+                question: "Harga 10 buku tulis adalah 20.782 rupiah. Angka yang menempati tempat ribuan adalah ...",
+                options: ["2", "0", "7", "8"],
+                correct: 0
+            },
+            {
+                question: "Penggunaan tanda lebih dari (>) pada bilangan berikut yang tepat yaitu ...",
+                options: [
+                    "1.021 > 1.101",
+                    "2.146 > 2.200", 
+                    "5.010 > 5.001",
+                    "4.132 > 4.312"
+                ],
+                correct: 2
+            },
+            {
+                question: "Penulisan bilangan dan cara membaca yang tepat berikut ini adalah ...",
+                options: [
+                    "2.903 dibaca dua ribu sembilan tiga",
+                    "2.145 dibaca dua ribu satu empat lima",
+                    "6.002 dibaca enam ribu dua",
+                    "9.045 dibaca sembilan ribu empat lima"
+                ],
+                correct: 2
+            },
+            {
+                question: "Pak Aal mempunyai 160 pohon mangga di kebun, ia juga mempunyai 12 pohon mangga di belakang rumahnya. Jumlah pohon mangga yang dimiliki Pak Aal adalah ...",
+                options: ["172", "148", "160", "120"],
+                correct: 0
+            },
+            {
+                question: "Seorang pedagang buah membeli 15 kg buah jeruk. Jika dalam setiap kilonya berisi 6 buah, banyak buah jeruk yang dibeli pedagang buah adalah ...",
+                options: ["90 buah", "60 buah", "30 buah", "15 buah"],
+                correct: 0
+            },
+            {
+                question: "Sebuah gerobak berisi 8 kotak buah, dalam setiap kotak buah berisi 25 buah mangga. Banyak buah mangga pada gerobak tersebut adalah ...",
+                options: ["25 buah", "100 buah", "160 buah", "200 buah"],
+                correct: 3
+            },
+            {
+                question: "Berdasarkan tabel harga makanan (Sosis Rp. 7.582, Cokelat Rp. 9.875, Permen Rp. 2.357, Roti Rp. 6.723), harga makanan yang nilai tempat satuannya angka 7 yaitu ...",
+                options: ["Sosis", "Cokelat", "Permen", "Roti"],
+                correct: 2
+            },
+            {
+                question: "Perhatikan kedua bilangan berikut! 8.523 .... 8.287. Tanda perbandingan yang tepat yaitu...",
+                options: [">", "≥", "<", "="],
+                correct: 0
+            },
+            {
+                question: "Siswa SD Negeri 6 Blahbatuh mengikuti Upacara Bendera Hari Pendidikan Nasional. Tampak sebanyak 154 orang siswa berbaris di halaman sekolah. Apabila siswa laki-laki 89 orang, maka banyak siswa perempuan yaitu ... orang",
+                options: ["55", "65", "75", "243"],
+                correct: 1
+            }
+        ];
+
+        // Global variables
+        let currentQuestionIndex = 0;
+        let userAnswers = [];
+        let shuffledQuestions = [];
+        let timer;
+        let timeLeft = 1800; // 30 minutes in seconds
+        let studentName = '';
+        let startTime;
+
+        // Shuffle function
+        function shuffle(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        // Initialize quiz
+        function startQuiz() {
+            const nameInput = document.getElementById('studentName');
+            if (!nameInput.value.trim()) {
+                alert('Silakan masukkan nama lengkap terlebih dahulu!');
+                return;
+            }
+            
+            studentName = nameInput.value.trim();
+            startTime = new Date();
+            
+            // Shuffle questions and options for each question
+            shuffledQuestions = shuffle(questionsData).map(q => ({
+                ...q,
+                options: shuffle(q.options.map((opt, idx) => ({ text: opt, originalIndex: idx }))),
+                originalCorrect: q.correct
+            })).map(q => ({
+                ...q,
+                correct: q.options.findIndex(opt => opt.originalIndex === q.originalCorrect)
+            }));
+            
+            currentQuestionIndex = 0;
+            userAnswers = new Array(shuffledQuestions.length).fill(null);
+            timeLeft = 1800;
+            
+            hideAllPages();
+            document.getElementById('quizPage').style.display = 'block';
+            document.getElementById('studentNameDisplay').textContent = studentName;
+            
+            startTimer();
+            displayQuestion();
+        }
+
+        // Timer function
+        function startTimer() {
+            timer = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    finishQuiz();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            document.getElementById('timer').textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        // Display question
+        function displayQuestion() {
+            const question = shuffledQuestions[currentQuestionIndex];
+            document.getElementById('questionNumber').textContent = currentQuestionIndex + 1;
+            document.getElementById('questionText').textContent = question.question;
+            document.getElementById('progressText').textContent = `${currentQuestionIndex + 1} / ${shuffledQuestions.length}`;
+            document.getElementById('progressBar').style.width = `${((currentQuestionIndex + 1) / shuffledQuestions.length) * 100}%`;
+            
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = '';
+            
+            question.options.forEach((option, index) => {
+                const optionDiv = document.createElement('div');
+                optionDiv.className = 'option-item';
+                optionDiv.innerHTML = `
+                    <label class="flex items-center p-4 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-orange-300 hover:bg-orange-50 transition-all duration-200 ${userAnswers[currentQuestionIndex] === index ? 'border-orange-400 bg-orange-100' : ''}">
+                        <input type="radio" name="answer" value="${index}" class="mr-4 text-orange-500" ${userAnswers[currentQuestionIndex] === index ? 'checked' : ''}>
+                        <span class="text-gray-700 font-medium">${String.fromCharCode(65 + index)}. ${option.text}</span>
+                    </label>
+                `;
+                optionsContainer.appendChild(optionDiv);
+            });
+            
+            // Add event listeners
+            document.querySelectorAll('input[name="answer"]').forEach(input => {
+                input.addEventListener('change', (e) => {
+                    userAnswers[currentQuestionIndex] = parseInt(e.target.value);
+                    updateOptionStyles();
+                });
+            });
+            
+            // Update navigation buttons
+            document.getElementById('prevBtn').disabled = currentQuestionIndex === 0;
+            document.getElementById('nextBtn').textContent = 
+                currentQuestionIndex === shuffledQuestions.length - 1 ? 'Selesai' : 'Selanjutnya →';
+        }
+
+        function updateOptionStyles() {
+            document.querySelectorAll('.option-item label').forEach((label, index) => {
+                if (userAnswers[currentQuestionIndex] === index) {
+                    label.className = label.className.replace('border-gray-200', 'border-orange-400').replace('bg-orange-50', 'bg-orange-100');
+                } else {
+                    label.className = label.className.replace('border-orange-400', 'border-gray-200').replace('bg-orange-100', 'hover:bg-orange-50');
+                }
+            });
+        }
+
+        // Navigation functions
+        function nextQuestion() {
+            if (currentQuestionIndex < shuffledQuestions.length - 1) {
+                currentQuestionIndex++;
+                displayQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        function previousQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                displayQuestion();
+            }
+        }
+
+        // Finish quiz
+        function finishQuiz() {
+            clearInterval(timer);
+            
+            const endTime = new Date();
+            const timeTaken = Math.round((endTime - startTime) / 1000);
+            
+            let correctCount = 0;
+            userAnswers.forEach((answer, index) => {
+                if (answer === shuffledQuestions[index].correct) {
+                    correctCount++;
+                }
+            });
+            
+            const score = Math.round((correctCount / shuffledQuestions.length) * 100);
+            const wrongCount = shuffledQuestions.length - correctCount;
+            
+            // Save result to localStorage
+            const results = JSON.parse(localStorage.getItem('quizResults') || '[]');
+            results.push({
+                name: studentName,
+                score: score,
+                correct: correctCount,
+                wrong: wrongCount,
+                total: shuffledQuestions.length,
+                timeTaken: timeTaken,
+                date: new Date().toLocaleString('id-ID')
+            });
+            localStorage.setItem('quizResults', JSON.stringify(results));
+            
+            // Display results
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('correctAnswers').textContent = correctCount;
+            document.getElementById('wrongAnswers').textContent = wrongCount;
+            document.getElementById('totalQuestions').textContent = shuffledQuestions.length;
+            
+            hideAllPages();
+            document.getElementById('resultsPage').style.display = 'flex';
+        }
+
+        // Show leaderboard
+        function showLeaderboard() {
+            const results = JSON.parse(localStorage.getItem('quizResults') || '[]');
+            results.sort((a, b) => b.score - a.score);
+            
+            const leaderboardList = document.getElementById('leaderboardList');
+            leaderboardList.innerHTML = '';
+            
+            if (results.length === 0) {
+                leaderboardList.innerHTML = '<p class="text-center text-gray-500 py-8">Belum ada data hasil try out</p>';
+            } else {
+                results.slice(0, 10).forEach((result, index) => {
+                    const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}`;
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'leaderboard-item bg-white p-4 rounded-xl shadow-md flex justify-between items-center';
+                    itemDiv.innerHTML = `
+                        <div class="flex items-center space-x-4">
+                            <div class="text-2xl font-bold text-orange-600 w-12 text-center">${medal}</div>
+                            <div>
+                                <div class="font-semibold text-gray-800">${result.name}</div>
+                                <div class="text-sm text-gray-600">${result.date}</div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-2xl font-bold text-orange-600">${result.score}</div>
+                            <div class="text-sm text-gray-600">${result.correct}/${result.total} benar</div>
+                        </div>
+                    `;
+                    leaderboardList.appendChild(itemDiv);
+                });
+            }
+            
+            hideAllPages();
+            document.getElementById('leaderboardPage').style.display = 'block';
+        }
+
+        // Show admin panel
+        function showAdminPanel() {
+            const results = JSON.parse(localStorage.getItem('quizResults') || '[]');
+            results.sort((a, b) => b.score - a.score);
+            
+            const tableBody = document.getElementById('adminTableBody');
+            tableBody.innerHTML = '';
+            
+            if (results.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-gray-500">Belum ada data peserta</td></tr>';
+            } else {
+                results.forEach((result, index) => {
+                    const row = document.createElement('tr');
+                    row.className = index % 2 === 0 ? 'bg-gray-50' : 'bg-white';
+                    row.innerHTML = `
+                        <td class="px-6 py-4">${index + 1}</td>
+                        <td class="px-6 py-4 font-semibold">${result.name}</td>
+                        <td class="px-6 py-4 text-center font-bold text-orange-600">${result.score}</td>
+                        <td class="px-6 py-4 text-center text-green-600">${result.correct}</td>
+                        <td class="px-6 py-4 text-center text-red-600">${result.wrong}</td>
+                        <td class="px-6 py-4 text-center">${result.date}</td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+            }
+            
+            hideAllPages();
+            document.getElementById('adminPage').style.display = 'block';
+        }
+
+        // Export to Excel
+        function exportToExcel() {
+            const results = JSON.parse(localStorage.getItem('quizResults') || '[]');
+            
+            if (results.length === 0) {
+                alert('Tidak ada data untuk diekspor');
+                return;
+            }
+            
+            const worksheet = XLSX.utils.json_to_sheet(results.map((result, index) => ({
+                'No': index + 1,
+                'Nama Siswa': result.name,
+                'Nilai': result.score,
+                'Jawaban Benar': result.correct,
+                'Jawaban Salah': result.wrong,
+                'Total Soal': result.total,
+                'Waktu Pengerjaan (detik)': result.timeTaken,
+                'Tanggal': result.date
+            })));
+            
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'Hasil Try Out');
+            
+            const fileName = `Hasil_TryOut_Matematika_${new Date().toISOString().split('T')[0]}.xlsx`;
+            XLSX.writeFile(workbook, fileName);
+        }
+
+        // Navigation functions
+        function hideAllPages() {
+            const pages = ['homePage', 'quizPage', 'resultsPage', 'leaderboardPage', 'adminPage'];
+            pages.forEach(pageId => {
+                const page = document.getElementById(pageId);
+                if (page) {
+                    page.style.display = 'none';
+                }
+            });
+        }
+
+        function showHomePage() {
+            hideAllPages();
+            const homePage = document.getElementById('homePage');
+            if (homePage) {
+                homePage.style.display = 'flex';
+            }
+        }
+
+        function restartQuiz() {
+            hideAllPages();
+            document.getElementById('homePage').style.display = 'flex';
+            document.getElementById('studentName').value = '';
+        }
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM loaded');
+            showHomePage();
+        });
+
+        // Backup initialization
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', showHomePage);
+        } else {
+            showHomePage();
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96be92828234ef69',t:'MTc1NDY1MTQ3OS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
